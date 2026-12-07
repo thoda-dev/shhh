@@ -3,6 +3,19 @@
 Notable changes per release. Versions follow [semver](https://semver.org); the Docker tag ladder is
 described in [scripts/release.mjs](scripts/release.mjs).
 
+## v1.3.4
+
+[compare changes](https://github.com/thoda-dev/shhh/compare/v1.3.3...v1.3.4)
+
+### 🚀 Enhancements
+
+- **pastes:** Email each share recipient separately ([#68](https://github.com/thoda-dev/shhh/pull/68))
+- **pastes:** Cap share emails per account and period ([#70](https://github.com/thoda-dev/shhh/pull/70))
+
+### ❤️ Contributors
+
+- Thomas ([@thoda-dev](https://github.com/thoda-dev))
+
 ## v1.3.3
 
 [compare changes](https://github.com/thoda-dev/shhh/compare/v1.3.2...v1.3.3)
