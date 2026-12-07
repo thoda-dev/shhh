@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
     'max_email_recipients_per_paste'
   ])
 
-  // One Bcc'd message per paste leaves no send volume to throttle, but the size of that message is still worth capping.
+  // One message goes out per recipient, so this cap also bounds the send volume of a single paste.
   if (body.share && settings.max_email_recipients_per_paste !== null
     && body.share.recipients.length > settings.max_email_recipients_per_paste) {
     throw createError({
@@ -219,7 +219,6 @@ export default defineEventHandler(async (event) => {
       fragmentKey: body.share.fragmentKey,
       recipients: body.share.recipients,
       senderName: session.user.name || session.user.email,
-      senderEmail: session.user.email,
       remainingReads: paste!.maxReads,
       expiresAt: paste!.expiresAt,
       // The recipients' own language is unknown; the sender's is the closest signal there is.

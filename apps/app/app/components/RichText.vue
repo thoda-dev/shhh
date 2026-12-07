@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// `MarkdownDocument` is registered globally by the @comark/nuxt module.
+// `MarkdownDocument` is auto-imported by the @comark/vue module.
 import type { MarkdownDocument as MarkdownDocumentType } from 'comark'
 import RichTextTable from './RichTextTable.vue'
 

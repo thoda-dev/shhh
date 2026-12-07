@@ -42,7 +42,7 @@ without trusting the server with the contents.
 - Two-factor authentication (TOTP) with backup codes, optionally enforced instance-wide
 - Admin dashboard: settings, storage usage against the quotas, accounts and roles, invitations, IP allowlist and blocklist
 - Invitations, so a closed instance can still onboard people
-- Email sharing at creation time, one message with recipients in blind copy
+- Email sharing at creation time, one message per recipient
 - Cloudflare Turnstile, per-IP and per-account rate limiting, automatic probe banning
 - Account deletion with full cascade (GDPR right to erasure)
 - Legal pages — privacy policy, terms, legal notice — written in Markdown from the admin dashboard, with templates included

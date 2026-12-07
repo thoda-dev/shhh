@@ -6,8 +6,8 @@
     "build": "nuxt build"
   },
   "dependencies": {
-    "better-sqlite3": "^12.11.1",
+    "better-sqlite3": "^13.2.0",
     "docus": "latest",
-    "nuxt": "^4.7.0"
+    "nuxt": "^4.7.1"
   }
 }

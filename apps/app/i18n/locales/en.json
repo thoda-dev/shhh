@@ -110,7 +110,7 @@
       "copied": "Copied",
       "createAnother": "Create another paste",
       "emailSent": "The link was emailed to your recipients.",
-      "emailFailed": "The paste was created, but the email could not be sent.",
+      "emailFailed": "The paste was created, but the email could not be sent to all of your recipients.",
       "emailFailedHint": "Share the link below manually instead.",
       "mailtoShare": "Share by email",
       "mailtoSubject": "A secret was shared with you",
@@ -123,7 +123,7 @@
     "shareByEmail": "Also send the link by email",
     "recipients": "Recipients",
     "recipientsMax": "up to {max}",
-    "recipientsHint": "One email is sent with everyone in blind copy, so recipients never see each other. The read counter is shared between them all. Sharing is only possible now — a paste cannot be emailed after it has been created."
+    "recipientsHint": "Each recipient gets their own email, so recipients never see each other. The read counter is shared between them all. Sharing is only possible now — a paste cannot be emailed after it has been created."
   },
   "read": {
     "expiresAt": "Expires: {date}",
@@ -651,7 +651,7 @@
       },
       "email": {
         "title": "Share by email",
-        "description": "Send the link to several people at once, each in blind copy, or open it in your own mail client."
+        "description": "Send the link to several people at once, each in their own email, or open it in your own mail client."
       },
       "dashboard": {
         "title": "Keep track",

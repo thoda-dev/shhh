@@ -2,8 +2,6 @@ import nodemailer, { type Transporter } from 'nodemailer'
 
 export interface MailMessage {
   to: string
-  /** Blind copies. One message for every recipient at once: they never learn about one another, and there is no send loop to throttle. */
-  bcc?: string[]
   subject: string
   html: string
   text: string
@@ -11,6 +9,8 @@ export interface MailMessage {
 
 export interface MailDriver {
   send(message: MailMessage): Promise<void>
+  /** One outcome per message, in order: one failed address must not hide that the others went out. */
+  sendEach(messages: MailMessage[]): Promise<PromiseSettledResult<void>[]>
 }
 
 export type MailProvider = 'resend' | 'smtp' | 'none'
@@ -39,6 +39,9 @@ function requireEnv(name: string): string {
  */
 class NoneDriver implements MailDriver {
   async send() {}
+  async sendEach(messages: MailMessage[]) {
+    return messages.map(() => ({ status: 'fulfilled' as const, value: undefined }))
+  }
 }
 
 /**
@@ -47,19 +50,35 @@ class NoneDriver implements MailDriver {
 class ResendDriver implements MailDriver {
   constructor(private readonly apiKey: string, private readonly from: string) {}
 
+  private body(message: MailMessage) {
+    return { from: this.from, to: [message.to], subject: message.subject, html: message.html, text: message.text }
+  }
+
   async send(message: MailMessage) {
     await $fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.apiKey}` },
-      body: {
-        from: this.from,
-        to: [message.to],
-        ...(message.bcc?.length ? { bcc: message.bcc } : {}),
-        subject: message.subject,
-        html: message.html,
-        text: message.text
-      }
+      body: this.body(message)
     })
+  }
+
+  // The batch endpoint takes up to 100 messages per call and accepts or rejects them together.
+  async sendEach(messages: MailMessage[]) {
+    const results: PromiseSettledResult<void>[] = []
+    for (let i = 0; i < messages.length; i += 100) {
+      const chunk = messages.slice(i, i + 100)
+      try {
+        await $fetch('https://api.resend.com/emails/batch', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${this.apiKey}` },
+          body: chunk.map(message => this.body(message))
+        })
+        results.push(...chunk.map(() => ({ status: 'fulfilled' as const, value: undefined })))
+      } catch (reason) {
+        results.push(...chunk.map(() => ({ status: 'rejected' as const, reason })))
+      }
+    }
+    return results
   }
 }
 
@@ -71,11 +90,23 @@ class SmtpDriver implements MailDriver {
     await this.transporter.sendMail({
       from: this.from,
       to: message.to,
-      ...(message.bcc?.length ? { bcc: message.bcc } : {}),
       subject: message.subject,
       html: message.html,
       text: message.text
     })
+  }
+
+  // One after the other rather than in parallel, so a relay is never hit with a burst of connections.
+  async sendEach(messages: MailMessage[]) {
+    const results: PromiseSettledResult<void>[] = []
+    for (const message of messages) {
+      try {
+        results.push({ status: 'fulfilled', value: await this.send(message) })
+      } catch (reason) {
+        results.push({ status: 'rejected', reason })
+      }
+    }
+    return results
   }
 }
 
@@ -141,4 +172,21 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
     console.error(`[mail] delivery failed via '${provider}':`, error instanceof Error ? error.message : error)
     return false
   }
+}
+
+/**
+ * One message per recipient, each alone in `To`: nobody sees another address, and nobody gets a copy they did not ask for.
+ * Same contract as `sendMail`, one boolean per message; a single line is logged for all the failures.
+ */
+export async function sendMailEach(messages: MailMessage[]): Promise<boolean[]> {
+  const { provider, driver } = resolve()
+  if (provider === 'none') return messages.map(() => false)
+
+  const results = await driver.sendEach(messages)
+  const failures = results.filter(result => result.status === 'rejected')
+  if (failures.length) {
+    const error = failures[0]!.reason
+    console.error(`[mail] ${failures.length} of ${messages.length} deliveries failed via '${provider}':`, error instanceof Error ? error.message : error)
+  }
+  return results.map(result => result.status === 'fulfilled')
 }
