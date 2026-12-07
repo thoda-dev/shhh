@@ -110,7 +110,7 @@
       "copied": "Copié",
       "createAnother": "Créer un autre paste",
       "emailSent": "Le lien a été envoyé par email à vos destinataires.",
-      "emailFailed": "Le paste a bien été créé, mais l'email n'a pas pu être envoyé.",
+      "emailFailed": "Le paste a bien été créé, mais l'email n'a pas pu être envoyé à tous vos destinataires.",
       "emailFailedHint": "Partagez le lien ci-dessous manuellement à la place.",
       "mailtoShare": "Partager par email",
       "mailtoSubject": "Un secret a été partagé avec vous",
@@ -123,7 +123,7 @@
     "shareByEmail": "Envoyer aussi le lien par email",
     "recipients": "Destinataires",
     "recipientsMax": "{max} maximum",
-    "recipientsHint": "Un seul email est envoyé avec tout le monde en copie cachée, les destinataires ne se voient donc jamais entre eux. Le compteur de lectures est partagé entre eux tous. Le partage n'est possible que maintenant — un paste ne peut plus être envoyé par email une fois créé."
+    "recipientsHint": "Chaque destinataire reçoit son propre email, les destinataires ne se voient donc jamais entre eux. Le compteur de lectures est partagé entre eux tous. Le partage n'est possible que maintenant — un paste ne peut plus être envoyé par email une fois créé."
   },
   "read": {
     "expiresAt": "Expire : {date}",
@@ -651,7 +651,7 @@
       },
       "email": {
         "title": "Partage par email",
-        "description": "Envoyez le lien à plusieurs personnes d'un coup, en copie cachée, ou ouvrez-le dans votre propre messagerie."
+        "description": "Envoyez le lien à plusieurs personnes d'un coup, chacune dans son propre email, ou ouvrez-le dans votre propre messagerie."
       },
       "dashboard": {
         "title": "Gardez la main",

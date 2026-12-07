@@ -4,14 +4,13 @@ import type { MailLocale } from './mail-locale'
  * ⚠️ The one place the decryption key reaches the server: a usable link carries it, so composing the mail needs it.
  * Only at creation, only for authenticated users, never for an existing paste — that is what bounds the exposure.
  * The key is never persisted and never logged; it lives for one request. `paste_email_recipients` holds addresses only.
- * One message with every recipient in Bcc: they never learn about each other, and a single send leaves nothing to throttle.
+ * One message per recipient, alone in `To`: recipients never learn about each other, and the sender gets no copy.
  */
 export async function sharePasteByEmail(params: {
   pasteId: string
   fragmentKey: string
   recipients: string[]
   senderName: string
-  senderEmail: string
   remainingReads: number | null
   expiresAt: Date
   locale: MailLocale
@@ -28,21 +27,17 @@ export async function sharePasteByEmail(params: {
     locale: params.locale
   })
 
-  // `to` is the sender, Bcc everyone else: recipients see who shared the link but never one another, and no third-party mailbox gets a copy.
-  const sent = await sendMail({
-    to: params.senderEmail,
-    bcc: params.recipients,
-    ...mail
-  })
+  const sent = await sendMailEach(params.recipients.map(to => ({ to, ...mail })))
 
   await db.insert(schema.pasteEmailRecipients).values(
-    params.recipients.map(email => ({
+    params.recipients.map((email, i) => ({
       pasteId: params.pasteId,
       email,
-      status: sent ? ('sent' as const) : ('failed' as const),
-      sentAt: sent ? new Date() : null
+      status: sent[i] ? ('sent' as const) : ('failed' as const),
+      sentAt: sent[i] ? new Date() : null
     }))
   )
 
-  return { sent }
+  // Any failure counts: the sender is told to pass the link on by hand.
+  return { sent: sent.every(Boolean) }
 }
