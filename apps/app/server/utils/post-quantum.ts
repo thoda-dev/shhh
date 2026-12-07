@@ -36,6 +36,11 @@ function isLoopback(host: string) {
   return host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127\./.test(host)
 }
 
+// Brackets keep an IPv6 target unambiguous, and valid in the `openssl s_client -connect` the page suggests.
+export function formatTarget(host: string, port: number) {
+  return net.isIPv6(host) ? `[${host}]:${port}` : `${host}:${port}`
+}
+
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
@@ -132,7 +137,7 @@ async function checkPublicTls(publicUrl: string): Promise<PostQuantumCheck> {
   const url = new URL(publicUrl)
   const host = url.hostname.replace(/^\[|\]$/g, '')
   const port = Number(url.port) || (url.protocol === 'https:' ? 443 : 80)
-  const target = `${host}:${port}`
+  const target = formatTarget(host, port)
 
   if (url.protocol !== 'https:') {
     return { id: 'publicTls', status: isLoopback(host) ? 'skipped' : 'fail', reason: isLoopback(host) ? 'local' : 'not_https', target }
@@ -147,15 +152,15 @@ async function checkPublicTls(publicUrl: string): Promise<PostQuantumCheck> {
 async function checkMailTls(transport: MailTransport): Promise<PostQuantumCheck> {
   if (transport.kind === 'none') return { id: 'mailTls', status: 'skipped', reason: 'mail_disabled' }
 
-  const target = `${transport.host}:${transport.port}`
+  const target = formatTarget(transport.host, transport.port)
   // No groups passed: the probe must offer exactly what the real send does, not a hybrid it never would.
   try {
     if (transport.kind === 'smtp' && !transport.secure) {
       const probe = await probeSmtpStartTls(transport.host, transport.port)
       if (probe) return fromProbe('mailTls', target, probe)
-      // A relay on this machine never puts the message on the network itself.
+      // A relay on this machine puts nothing on the network itself: the hop that matters is the next one, which no probe from here can see.
       return isLoopback(transport.host)
-        ? { id: 'mailTls', status: 'skipped', reason: 'local_relay', target }
+        ? { id: 'mailTls', status: 'error', reason: 'local_relay', target }
         : { id: 'mailTls', status: 'fail', reason: 'plaintext', target }
     }
     return fromProbe('mailTls', target, await probeTls(transport.host, transport.port))

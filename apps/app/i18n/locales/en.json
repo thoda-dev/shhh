@@ -336,7 +336,7 @@
           "hybrid": "The connection to {target} settled on {group}. That covers the hop this instance opens; past it, the email travels however mail servers choose, and stays in the recipient's mailbox.",
           "classical": "The connection to {target} settled on {group}. Sharing by email hands the decryption key to this hop, so a recording of it could be decrypted later.",
           "plaintext": "{target} offers no STARTTLS: links sent by email, keys included, leave in clear.",
-          "local_relay": "The relay runs on this machine and offers no STARTTLS, so this hop never touches the network. How the relay forwards mail is up to its own configuration.",
+          "local_relay": "The relay runs on this machine and offers no STARTTLS. It puts nothing on the network itself: the hop that matters is the one it opens next, which this page cannot see. Check how the relay forwards mail.",
           "unreachable": "Could not open a connection to {target}."
         }
       },

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import tls from 'node:tls'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BROWSER_GROUPS, isPostQuantumGroup, probeSmtpStartTls, probeTls, runPostQuantumChecks } from '../server/utils/post-quantum'
+import { BROWSER_GROUPS, formatTarget, isPostQuantumGroup, probeSmtpStartTls, probeTls, runPostQuantumChecks } from '../server/utils/post-quantum'
 
 const HYBRID = 'X25519MLKEM768'
 const CLASSICAL = 'X25519'
@@ -74,6 +74,14 @@ describe('isPostQuantumGroup', () => {
     expect(isPostQuantumGroup('X25519')).toBe(false)
     expect(isPostQuantumGroup('prime256v1')).toBe(false)
     expect(isPostQuantumGroup('DH')).toBe(false)
+  })
+})
+
+describe('formatTarget', () => {
+  it('brackets an IPv6 host, and only that', () => {
+    expect(formatTarget('2001:db8::1', 8443)).toBe('[2001:db8::1]:8443')
+    expect(formatTarget('127.0.0.1', 25)).toBe('127.0.0.1:25')
+    expect(formatTarget('smtp.example.com', 587)).toBe('smtp.example.com:587')
   })
 })
 
@@ -166,11 +174,12 @@ describe('runPostQuantumChecks', () => {
     expect(byId(local).publicTls).toMatchObject({ status: 'skipped', reason: 'local' })
   })
 
-  it('tells a relay sending in clear from one on this machine', async () => {
+  it('never passes overall behind a local relay without STARTTLS, whose next hop it cannot see', async () => {
     const web = await tlsServer(HYBRID)
     const relay = await smtpServer({ starttls: false })
     const report = await runPostQuantumChecks({ publicUrl: `https://127.0.0.1:${web}`, mail: { kind: 'smtp', host: '127.0.0.1', port: relay, secure: false } })
-    expect(byId(report).mailTls).toMatchObject({ status: 'skipped', reason: 'local_relay' })
+    expect(report.overall).toBe('error')
+    expect(byId(report).mailTls).toMatchObject({ status: 'error', reason: 'local_relay' })
   })
 
   it('reports an unreachable endpoint as an error, not a failure', async () => {
@@ -181,8 +190,11 @@ describe('runPostQuantumChecks', () => {
     const report = await runPostQuantumChecks({ publicUrl: `https://127.0.0.1:${closed}`, mail: { kind: 'https', host: '127.0.0.1', port: closed } })
     expect(report.overall).toBe('error')
     expect(byId(report)).toMatchObject({
-      publicTls: { status: 'error', reason: 'unreachable' },
+      publicTls: { status: 'error', reason: 'unreachable', target: `127.0.0.1:${closed}` },
       mailTls: { status: 'error', reason: 'unreachable' }
     })
+
+    const ipv6 = await runPostQuantumChecks({ publicUrl: `https://[::1]:${closed}`, mail: { kind: 'none' } })
+    expect(byId(ipv6).publicTls).toMatchObject({ status: 'error', target: `[::1]:${closed}` })
   })
 })

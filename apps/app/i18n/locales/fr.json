@@ -336,7 +336,7 @@
           "hybrid": "La connexion à {target} a négocié {group}. Cela couvre le tronçon que cette instance ouvre ; au-delà, l'email voyage comme les serveurs de messagerie le décident, et reste dans la boîte du destinataire.",
           "classical": "La connexion à {target} a négocié {group}. Le partage par email confie la clé de déchiffrement à ce tronçon : un enregistrement pourrait être déchiffré plus tard.",
           "plaintext": "{target} ne propose pas STARTTLS : les liens envoyés par email, clés comprises, partent en clair.",
-          "local_relay": "Le relais tourne sur cette machine et ne propose pas STARTTLS : ce tronçon ne passe jamais par le réseau. La façon dont le relais transmet ensuite dépend de sa propre configuration.",
+          "local_relay": "Le relais tourne sur cette machine et ne propose pas STARTTLS. Il ne met lui-même rien sur le réseau : le tronçon qui compte est celui qu'il ouvre ensuite, que cette page ne peut pas voir. Vérifiez comment le relais transmet les emails.",
           "unreachable": "Impossible d'ouvrir une connexion vers {target}."
         }
       },
