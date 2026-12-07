@@ -60,6 +60,12 @@ describe('checkRateLimit', () => {
     expect(await hit(null, 1_000)).toMatchObject({ allowed: true, remaining: Number.POSITIVE_INFINITY })
   })
 
+  it('lets only one of two concurrent hits through when both would not fit', async () => {
+    const results = await Promise.all([hit(20, 15), hit(20, 15)])
+    expect(results.map(result => result.allowed).sort()).toEqual([false, true])
+    expect(await hit(20, 5)).toMatchObject({ allowed: true, remaining: 0 })
+  })
+
   it('keeps separate counters per account', async () => {
     await hit(3, 3)
     const other = await checkRateLimit({ scope: 'user', identifier: 'user-2', kind: 'email-recipients', limit: 3, periodMinutes: 10, cost: 3 })
