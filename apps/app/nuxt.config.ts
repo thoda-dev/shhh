@@ -12,7 +12,7 @@ export default defineNuxtConfig({
     '@nuxtjs/turnstile',
     '@nuxtjs/robots',
     '@nuxt/eslint',
-    '@comark/nuxt'
+    '@comark/vue'
   ],
   devtools: { enabled: true },
   app: {

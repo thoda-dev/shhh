@@ -1,4 +1,4 @@
-import { getBotDetection } from '#robots/server/composables/getBotDetection'
+import { getBotDetection } from '#robots/server'
 
 // Common scanner-bait paths automated probes request on almost any public web server.
 const FORBIDDEN_ROUTES = [
@@ -51,7 +51,8 @@ export default defineEventHandler(async (event) => {
     return
   }
 
-  const detection = getBotDetection(event)
+  // Typed for the web-standard event; under Nitro 2, `nuxt/server` reads the h3 v1 event at runtime.
+  const detection = getBotDetection(event as unknown as Parameters<typeof getBotDetection>[0])
   const untrustedBot = detection.isBot && !detection.trusted
   const forbiddenRoute = FORBIDDEN_ROUTES.some(route => path.includes(route))
 
