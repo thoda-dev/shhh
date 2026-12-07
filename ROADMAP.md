@@ -70,6 +70,3 @@ These were evaluated and rejected. Reopening them needs a new reason, not a remi
   will be covered by integration tests; what would remain browser-specific is small — that the
   fragment never leaves the client, and that revealing requires a click. Not worth the heaviest
   tooling in the stack for that margin. Reconsider if the interface grows substantially.
-- **Per-account email volume throttling.** Sharing sends a single message with recipients in blind
-  copy, so there is no volume to throttle. It would only make sense alongside a return to one message
-  per recipient.

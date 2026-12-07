@@ -133,7 +133,7 @@ else lives in the database and is edited from `/admin/settings`:
 | Reads | Max decryptions per paste, per tier |
 | Sizes | Max text size, max upload size |
 | Quotas | Max total pastes and total stored bytes for the instance |
-| Rate limits | Paste creation per IP and per account, stricter cap for uploads |
+| Rate limits | Paste creation per IP and per account, stricter cap for uploads, email recipients per account |
 | Access | Public registration, anonymous pastes, enforced 2FA |
 | Invitations | Expiry, max email recipients per paste |
 

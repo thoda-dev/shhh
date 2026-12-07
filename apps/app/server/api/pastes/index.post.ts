@@ -71,6 +71,7 @@ export default defineEventHandler(async (event) => {
     'rate_limit_anonymous_creates_per_period',
     'rate_limit_authenticated_creates_per_period',
     'rate_limit_uploads_per_period',
+    'rate_limit_email_recipients_per_period',
     'rate_limit_period_minutes',
     'public_paste_enabled',
     'require_2fa',
@@ -79,12 +80,20 @@ export default defineEventHandler(async (event) => {
     'max_email_recipients_per_paste'
   ])
 
-  // One message goes out per recipient, so this cap also bounds the send volume of a single paste.
   if (body.share && settings.max_email_recipients_per_paste !== null
     && body.share.recipients.length > settings.max_email_recipients_per_paste) {
     throw createError({
       statusCode: 400,
       statusMessage: `A paste can be shared with at most ${settings.max_email_recipients_per_paste} recipients`
+    })
+  }
+
+  // A share larger than the whole period's allowance would never pass: retrying later is no answer.
+  if (body.share && settings.rate_limit_email_recipients_per_period !== null
+    && body.share.recipients.length > settings.rate_limit_email_recipients_per_period) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: `An account can email at most ${settings.rate_limit_email_recipients_per_period} recipients per ${settings.rate_limit_period_minutes} minutes`
     })
   }
 
@@ -200,6 +209,24 @@ export default defineEventHandler(async (event) => {
 
     if (settings.max_total_storage_bytes !== null && Number(totals?.storedBytes ?? 0) + incomingBytes > settings.max_total_storage_bytes) {
       throw createError({ statusCode: 507, statusMessage: 'This instance has reached its storage quota' })
+    }
+  }
+
+  // Last check before the insert, so a paste refused for any other reason uses none of the allowance.
+  // One message goes out per recipient, so the allowance counts recipients rather than shares.
+  if (body.share) {
+    const emailRateLimit = await checkRateLimit({
+      scope: 'user',
+      identifier,
+      kind: 'email-recipients',
+      limit: settings.rate_limit_email_recipients_per_period,
+      periodMinutes: settings.rate_limit_period_minutes,
+      cost: body.share.recipients.length
+    })
+
+    if (!emailRateLimit.allowed) {
+      setResponseHeader(event, 'Retry-After', Math.ceil((emailRateLimit.resetAt - Date.now()) / 1000))
+      throw createError({ statusCode: 429, statusMessage: 'Too many share emails sent, try again later' })
     }
   }
 

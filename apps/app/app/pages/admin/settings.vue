@@ -11,6 +11,7 @@ interface SettingsShape {
   rate_limit_anonymous_creates_per_period: number | null
   rate_limit_authenticated_creates_per_period: number | null
   rate_limit_uploads_per_period: number | null
+  rate_limit_email_recipients_per_period: number | null
   rate_limit_period_minutes: number
   max_email_recipients_per_paste: number | null
   invitation_expiry_days: number | null
@@ -26,24 +27,31 @@ const toast = useToast()
 
 const { data: settingsData } = await useFetch<SettingsShape>('/api/admin/settings')
 
+// The default applies only when a key is missing: `??` would turn a saved null ("unlimited") back into a cap on every visit.
+function loaded<K extends keyof SettingsShape>(key: K, fallback: SettingsShape[K]): SettingsShape[K] {
+  const data = settingsData.value
+  return data && key in data ? data[key] : fallback
+}
+
 const state = reactive<SettingsShape>({
-  max_retention_days_anonymous: settingsData.value?.max_retention_days_anonymous ?? 7,
-  max_retention_days_authenticated: settingsData.value?.max_retention_days_authenticated ?? 30,
-  max_reads_anonymous: settingsData.value?.max_reads_anonymous ?? null,
-  max_reads_authenticated: settingsData.value?.max_reads_authenticated ?? null,
-  max_text_size_bytes: settingsData.value?.max_text_size_bytes ?? 100_000,
-  max_upload_size_bytes: settingsData.value?.max_upload_size_bytes ?? 2_000_000,
-  max_total_pastes: settingsData.value?.max_total_pastes ?? null,
-  max_total_storage_bytes: settingsData.value?.max_total_storage_bytes ?? 40_000_000_000,
-  rate_limit_anonymous_creates_per_period: settingsData.value?.rate_limit_anonymous_creates_per_period ?? null,
-  rate_limit_authenticated_creates_per_period: settingsData.value?.rate_limit_authenticated_creates_per_period ?? null,
-  rate_limit_uploads_per_period: settingsData.value?.rate_limit_uploads_per_period ?? null,
-  rate_limit_period_minutes: settingsData.value?.rate_limit_period_minutes ?? 10,
-  max_email_recipients_per_paste: settingsData.value?.max_email_recipients_per_paste ?? 3,
-  invitation_expiry_days: settingsData.value?.invitation_expiry_days ?? 7,
-  registration_enabled: settingsData.value?.registration_enabled ?? true,
-  public_paste_enabled: settingsData.value?.public_paste_enabled ?? true,
-  require_2fa: settingsData.value?.require_2fa ?? false
+  max_retention_days_anonymous: loaded('max_retention_days_anonymous', 7),
+  max_retention_days_authenticated: loaded('max_retention_days_authenticated', 30),
+  max_reads_anonymous: loaded('max_reads_anonymous', null),
+  max_reads_authenticated: loaded('max_reads_authenticated', null),
+  max_text_size_bytes: loaded('max_text_size_bytes', 100_000),
+  max_upload_size_bytes: loaded('max_upload_size_bytes', 2_000_000),
+  max_total_pastes: loaded('max_total_pastes', null),
+  max_total_storage_bytes: loaded('max_total_storage_bytes', 40_000_000_000),
+  rate_limit_anonymous_creates_per_period: loaded('rate_limit_anonymous_creates_per_period', null),
+  rate_limit_authenticated_creates_per_period: loaded('rate_limit_authenticated_creates_per_period', null),
+  rate_limit_uploads_per_period: loaded('rate_limit_uploads_per_period', null),
+  rate_limit_email_recipients_per_period: loaded('rate_limit_email_recipients_per_period', 20),
+  rate_limit_period_minutes: loaded('rate_limit_period_minutes', 10),
+  max_email_recipients_per_paste: loaded('max_email_recipients_per_paste', 3),
+  invitation_expiry_days: loaded('invitation_expiry_days', 7),
+  registration_enabled: loaded('registration_enabled', true),
+  public_paste_enabled: loaded('public_paste_enabled', true),
+  require_2fa: loaded('require_2fa', false)
 })
 
 type NumberKey = { [K in keyof SettingsShape]: SettingsShape[K] extends number | null ? K : never }[keyof SettingsShape]
@@ -52,7 +60,7 @@ type NumberKey = { [K in keyof SettingsShape]: SettingsShape[K] extends number |
 const SECTIONS: { key: string, fields: NumberKey[] }[] = [
   { key: 'retention', fields: ['max_retention_days_anonymous', 'max_retention_days_authenticated', 'max_reads_anonymous', 'max_reads_authenticated'] },
   { key: 'sizes', fields: ['max_text_size_bytes', 'max_upload_size_bytes', 'max_total_pastes', 'max_total_storage_bytes'] },
-  { key: 'rateLimits', fields: ['rate_limit_anonymous_creates_per_period', 'rate_limit_authenticated_creates_per_period', 'rate_limit_uploads_per_period'] },
+  { key: 'rateLimits', fields: ['rate_limit_anonymous_creates_per_period', 'rate_limit_authenticated_creates_per_period', 'rate_limit_uploads_per_period', 'rate_limit_email_recipients_per_period'] },
   { key: 'email', fields: ['max_email_recipients_per_paste'] },
   { key: 'invitations', fields: ['invitation_expiry_days'] }
 ]
