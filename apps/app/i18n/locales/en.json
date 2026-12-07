@@ -290,6 +290,67 @@
       "purgeConfirmTitle": "Delete expired and fully read pastes?",
       "purgeConfirmDescription": "This deletes {count} pastes that are already unreadable — expired, or read as many times as allowed — freeing {size}. Nothing readable is lost. This cannot be undone."
     },
+    "postQuantum": {
+      "title": "Post-quantum",
+      "description": "Whether traffic recorded today could be decrypted once quantum computers exist. Every check runs live, each time this page opens.",
+      "refresh": "Check again",
+      "checkedAt": "Checked {date}",
+      "negotiated": "Key exchange:",
+      "testFromOutside": "Test it from another network instead:",
+      "status": {
+        "pass": "Protected",
+        "fail": "Not protected",
+        "error": "Could not check",
+        "skipped": "Not applicable"
+      },
+      "overall": {
+        "pass": {
+          "title": "Protected against record now, decrypt later",
+          "description": "Every leg this instance controls uses post-quantum cryptography."
+        },
+        "fail": {
+          "title": "Part of the path is not post-quantum",
+          "description": "Traffic on the legs marked below could be recorded today and decrypted later."
+        },
+        "error": {
+          "title": "Some checks could not complete",
+          "description": "Nothing failed, but a check that could not run proves nothing either."
+        }
+      },
+      "checks": {
+        "encryption": {
+          "title": "Paste encryption",
+          "symmetric": "AES-256-GCM with a random 256-bit key, Argon2id for passwords, SHA-256 for the read proof. Quantum computers break public-key cryptography, not these: Grover's algorithm at best halves the key strength, which still leaves 128 bits. The key itself never leaves the browser."
+        },
+        "publicTls": {
+          "title": "HTTPS for visitors",
+          "hybrid": "The public address settled on {group}, a hybrid key exchange that holds as long as either of its halves does. Current Chrome, Edge, Firefox and Safari all offer it.",
+          "classical": "The public address settled on {group}, which a quantum computer will break. The key sent with a share-by-email request travels this way, as do account passwords and sessions. Upgrade the reverse proxy: nginx built against OpenSSL 3.5 or later, Caddy 2.10 or later; Cloudflare does it by default.",
+          "not_https": "BETTER_AUTH_URL is plain HTTP: nothing is encrypted in transit, quantum computer or not.",
+          "local": "BETTER_AUTH_URL points at this machine over plain HTTP, so there is no public endpoint to test.",
+          "unreachable": "The server could not reach its own public address at {target}. Behind NAT without hairpin routing this is expected."
+        },
+        "mailTls": {
+          "title": "Email delivery",
+          "mail_disabled": "No mail provider is configured, so sharing by email is unavailable and the decryption key never reaches the server.",
+          "hybrid": "The connection to {target} settled on {group}. That covers the hop this instance opens; past it, the email travels however mail servers choose, and stays in the recipient's mailbox.",
+          "classical": "The connection to {target} settled on {group}. Sharing by email hands the decryption key to this hop, so a recording of it could be decrypted later.",
+          "plaintext": "{target} offers no STARTTLS: links sent by email, keys included, leave in clear.",
+          "local_relay": "The relay runs on this machine and offers no STARTTLS, so this hop never touches the network. How the relay forwards mail is up to its own configuration.",
+          "unreachable": "Could not open a connection to {target}."
+        }
+      },
+      "outOfScope": {
+        "title": "Not checked here",
+        "browser": "The browser opening this page: no web page can read which key exchange its own connection used.",
+        "certificates": "Certificate signatures. They still use RSA or ECDSA, but a recording cannot be decrypted through them: they only matter against a live attack, and replacing them is up to certificate authorities and browsers.",
+        "cdn": "The leg between a CDN and this server, such as Cloudflare to the origin: the HTTPS check sees what visitors reach.",
+        "links": "Wherever people paste a link: a chat or a ticket keeps the key for as long as the conversation lasts."
+      },
+      "errors": {
+        "generic": "The checks could not run."
+      }
+    },
     "allowedIps": {
       "title": "IP allowlist",
       "description": "IPs in this list bypass the anti-bot/anti-probe middleware entirely — useful for offices or admins behind a shared IP that would otherwise trip bot detection.",

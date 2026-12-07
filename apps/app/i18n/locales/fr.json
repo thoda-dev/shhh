@@ -290,6 +290,67 @@
       "purgeConfirmTitle": "Supprimer les pastes expirés et épuisés ?",
       "purgeConfirmDescription": "Supprime {count} pastes déjà illisibles — expirés, ou lus autant de fois qu’autorisé — libérant {size}. Rien de lisible n’est perdu. Cette action est irréversible."
     },
+    "postQuantum": {
+      "title": "Post-quantique",
+      "description": "Le trafic enregistré aujourd'hui pourra-t-il être déchiffré une fois les ordinateurs quantiques arrivés ? Chaque vérification tourne en direct, à chaque ouverture de cette page.",
+      "refresh": "Vérifier à nouveau",
+      "checkedAt": "Vérifié le {date}",
+      "negotiated": "Échange de clés :",
+      "testFromOutside": "Testez plutôt depuis un autre réseau :",
+      "status": {
+        "pass": "Protégé",
+        "fail": "Non protégé",
+        "error": "Vérification impossible",
+        "skipped": "Sans objet"
+      },
+      "overall": {
+        "pass": {
+          "title": "Protégé contre « enregistrer maintenant, déchiffrer plus tard »",
+          "description": "Chaque tronçon que cette instance maîtrise utilise une cryptographie post-quantique."
+        },
+        "fail": {
+          "title": "Une partie du trajet n'est pas post-quantique",
+          "description": "Le trafic des tronçons signalés ci-dessous peut être enregistré aujourd'hui et déchiffré plus tard."
+        },
+        "error": {
+          "title": "Certaines vérifications n'ont pas abouti",
+          "description": "Rien n'a échoué, mais une vérification qui n'a pas pu tourner ne prouve rien non plus."
+        }
+      },
+      "checks": {
+        "encryption": {
+          "title": "Chiffrement des pastes",
+          "symmetric": "AES-256-GCM avec une clé aléatoire de 256 bits, Argon2id pour les mots de passe, SHA-256 pour la preuve de lecture. Les ordinateurs quantiques cassent la cryptographie à clé publique, pas celle-ci : l'algorithme de Grover divise au mieux la force de la clé par deux, ce qui laisse encore 128 bits. La clé elle-même ne quitte jamais le navigateur."
+        },
+        "publicTls": {
+          "title": "HTTPS pour les visiteurs",
+          "hybrid": "L'adresse publique a négocié {group}, un échange de clés hybride qui tient tant que l'une de ses deux moitiés tient. Les versions actuelles de Chrome, Edge, Firefox et Safari le proposent toutes.",
+          "classical": "L'adresse publique a négocié {group}, qu'un ordinateur quantique cassera. La clé envoyée avec une demande de partage par email passe par là, tout comme les mots de passe des comptes et les sessions. Mettez à jour le reverse proxy : nginx compilé avec OpenSSL 3.5 ou plus récent, Caddy 2.10 ou plus récent ; Cloudflare le fait par défaut.",
+          "not_https": "BETTER_AUTH_URL est en HTTP simple : rien n'est chiffré en transit, ordinateur quantique ou pas.",
+          "local": "BETTER_AUTH_URL pointe vers cette machine en HTTP simple, il n'y a donc pas d'adresse publique à tester.",
+          "unreachable": "Le serveur n'a pas pu joindre sa propre adresse publique, {target}. Derrière un NAT sans hairpin, c'est attendu."
+        },
+        "mailTls": {
+          "title": "Envoi des emails",
+          "mail_disabled": "Aucun fournisseur d'email n'est configuré : le partage par email est indisponible et la clé de déchiffrement n'atteint jamais le serveur.",
+          "hybrid": "La connexion à {target} a négocié {group}. Cela couvre le tronçon que cette instance ouvre ; au-delà, l'email voyage comme les serveurs de messagerie le décident, et reste dans la boîte du destinataire.",
+          "classical": "La connexion à {target} a négocié {group}. Le partage par email confie la clé de déchiffrement à ce tronçon : un enregistrement pourrait être déchiffré plus tard.",
+          "plaintext": "{target} ne propose pas STARTTLS : les liens envoyés par email, clés comprises, partent en clair.",
+          "local_relay": "Le relais tourne sur cette machine et ne propose pas STARTTLS : ce tronçon ne passe jamais par le réseau. La façon dont le relais transmet ensuite dépend de sa propre configuration.",
+          "unreachable": "Impossible d'ouvrir une connexion vers {target}."
+        }
+      },
+      "outOfScope": {
+        "title": "Non vérifié ici",
+        "browser": "Le navigateur qui ouvre cette page : aucune page web ne peut lire l'échange de clés utilisé par sa propre connexion.",
+        "certificates": "Les signatures des certificats. Elles utilisent encore RSA ou ECDSA, mais un enregistrement ne peut pas être déchiffré par ce biais : elles ne comptent que face à une attaque en direct, et leur remplacement dépend des autorités de certification et des navigateurs.",
+        "cdn": "Le tronçon entre un CDN et ce serveur, comme de Cloudflare à l'origine : la vérification HTTPS voit ce que les visiteurs atteignent.",
+        "links": "Partout où l'on colle un lien : une messagerie ou un ticket garde la clé aussi longtemps que la conversation."
+      },
+      "errors": {
+        "generic": "Les vérifications n'ont pas pu tourner."
+      }
+    },
     "allowedIps": {
       "title": "Liste blanche IP",
       "description": "Les IP de cette liste contournent entièrement le middleware anti-bot/anti-probe — utile pour des bureaux ou des admins derrière une IP partagée qui déclencherait sinon la détection de bots.",
