@@ -228,6 +228,7 @@
       "rateLimitAnonymousCreatesPerPeriod": "Créations anonymes par période",
       "rateLimitAuthenticatedCreatesPerPeriod": "Créations authentifiées par période",
       "rateLimitUploadsPerPeriod": "Uploads par période",
+      "rateLimitEmailRecipientsPerPeriod": "Destinataires email par compte et par période",
       "rateLimitPeriodMinutes": "Période (minutes)",
       "emailSection": "Email",
       "maxEmailRecipientsPerPaste": "Destinataires email max par paste",
@@ -244,7 +245,7 @@
       },
       "retentionHint": "Durée de vie d'un paste et nombre de lectures, par type de compte.",
       "sizesHint": "Plafonds pour un paste et pour l'instance entière.",
-      "rateLimitsHint": "Nombre de pastes qu'on peut créer par période.",
+      "rateLimitsHint": "Nombre de pastes qu'on peut créer, et de destinataires qu'un compte peut contacter par email, par période.",
       "emailHint": "Partage d'un paste par email depuis le formulaire de création.",
       "invitationsHint": "Durée de validité d'un lien d'invitation.",
       "accessHint": "Qui peut s'inscrire et créer des pastes."

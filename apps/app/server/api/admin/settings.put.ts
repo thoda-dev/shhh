@@ -12,6 +12,7 @@ const settingsSchema = z.object({
   rate_limit_anonymous_creates_per_period: z.number().int().positive().nullable(),
   rate_limit_authenticated_creates_per_period: z.number().int().positive().nullable(),
   rate_limit_uploads_per_period: z.number().int().positive().nullable(),
+  rate_limit_email_recipients_per_period: z.number().int().positive().nullable(),
   rate_limit_period_minutes: z.number().int().positive(),
   max_email_recipients_per_paste: z.number().int().positive().nullable(),
   invitation_expiry_days: z.number().int().positive().nullable(),

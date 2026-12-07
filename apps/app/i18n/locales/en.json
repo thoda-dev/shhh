@@ -228,6 +228,7 @@
       "rateLimitAnonymousCreatesPerPeriod": "Anonymous creates per period",
       "rateLimitAuthenticatedCreatesPerPeriod": "Authenticated creates per period",
       "rateLimitUploadsPerPeriod": "Uploads per period",
+      "rateLimitEmailRecipientsPerPeriod": "Email recipients per account per period",
       "rateLimitPeriodMinutes": "Period (minutes)",
       "emailSection": "Email",
       "maxEmailRecipientsPerPaste": "Max email recipients per paste",
@@ -244,7 +245,7 @@
       },
       "retentionHint": "How long a paste lives and how many times it opens, per tier.",
       "sizesHint": "Caps on a single paste and on the instance as a whole.",
-      "rateLimitsHint": "How many pastes can be created per period.",
+      "rateLimitsHint": "How many pastes can be created, and how many recipients an account can email, per period.",
       "emailHint": "Sharing a paste by email from the creation form.",
       "invitationsHint": "How long an invitation link stays valid.",
       "accessHint": "Who may sign up and create pastes."

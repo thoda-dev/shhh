@@ -10,6 +10,7 @@ export const APP_SETTINGS_KEYS = [
   'rate_limit_anonymous_creates_per_period',
   'rate_limit_authenticated_creates_per_period',
   'rate_limit_uploads_per_period',
+  'rate_limit_email_recipients_per_period',
   'rate_limit_period_minutes',
   'max_email_recipients_per_paste',
   'invitation_expiry_days',
@@ -30,6 +31,7 @@ interface AppSettingsShape {
   rate_limit_anonymous_creates_per_period: number | null
   rate_limit_authenticated_creates_per_period: number | null
   rate_limit_uploads_per_period: number | null
+  rate_limit_email_recipients_per_period: number | null
   rate_limit_period_minutes: number
   max_email_recipients_per_paste: number | null
   invitation_expiry_days: number | null
@@ -52,6 +54,8 @@ const APP_SETTINGS_DEFAULTS: AppSettingsShape = {
   rate_limit_anonymous_creates_per_period: null,
   rate_limit_authenticated_creates_per_period: null,
   rate_limit_uploads_per_period: null,
+  // Finite unlike the other rate limits: every recipient is an email the instance's provider bills and its reputation answers for.
+  rate_limit_email_recipients_per_period: 20,
   rate_limit_period_minutes: 10,
   max_email_recipients_per_paste: 3,
   invitation_expiry_days: 7,

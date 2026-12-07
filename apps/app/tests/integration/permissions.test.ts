@@ -31,6 +31,7 @@ const FULL_SETTINGS = {
   rate_limit_anonymous_creates_per_period: null,
   rate_limit_authenticated_creates_per_period: null,
   rate_limit_uploads_per_period: null,
+  rate_limit_email_recipients_per_period: 20,
   rate_limit_period_minutes: 10,
   max_email_recipients_per_paste: 3,
   invitation_expiry_days: 7,

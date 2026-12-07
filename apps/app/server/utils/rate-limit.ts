@@ -9,35 +9,52 @@ interface RateLimitResult {
   resetAt: number
 }
 
+// Hits on the same key run one after the other, so two concurrent hits cannot both read the same count.
+// That holds within this process only: a driver shared by several processes would need an atomic increment of its own.
+const pending = new Map<string, Promise<unknown>>()
+
+function oneAtATime<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const run = (pending.get(key) ?? Promise.resolve()).then(task, task)
+  const settled = run.catch(() => {})
+  pending.set(key, settled)
+  void settled.then(() => {
+    if (pending.get(key) === settled) pending.delete(key)
+  })
+  return run
+}
+
 // Fixed-window counter on unstorage; swapping the memory driver for a shared one is a nuxt.config change, not a change here.
-// Not atomic under concurrent hits on the same key — acceptable for abuse throttling, which is not a security boundary.
+// `cost` is how many units one hit uses, e.g. the recipients of one share; a refused hit uses none.
 export async function checkRateLimit(params: {
   scope: 'ip' | 'user'
   identifier: string
   kind: string
   limit: number | null
   periodMinutes: number
+  cost?: number
 }): Promise<RateLimitResult> {
   if (params.limit === null) {
     return { allowed: true, remaining: Number.POSITIVE_INFINITY, resetAt: 0 }
   }
 
-  const storage = useStorage('ratelimit')
+  const limit = params.limit
+  const cost = params.cost ?? 1
   const key = `${params.scope}:${params.kind}:${params.identifier}`
   const windowMs = params.periodMinutes * 60 * 1000
-  const now = Date.now()
 
-  const entry = await storage.getItem<RateLimitWindow>(key)
+  return oneAtATime(key, async () => {
+    const storage = useStorage('ratelimit')
+    const now = Date.now()
+    const entry = await storage.getItem<RateLimitWindow>(key)
 
-  if (!entry || now - entry.windowStart >= windowMs) {
-    await storage.setItem<RateLimitWindow>(key, { count: 1, windowStart: now })
-    return { allowed: true, remaining: params.limit - 1, resetAt: now + windowMs }
-  }
+    const current = entry && now - entry.windowStart < windowMs ? entry : { count: 0, windowStart: now }
+    const resetAt = current.windowStart + windowMs
 
-  if (entry.count >= params.limit) {
-    return { allowed: false, remaining: 0, resetAt: entry.windowStart + windowMs }
-  }
+    if (current.count + cost > limit) {
+      return { allowed: false, remaining: Math.max(limit - current.count, 0), resetAt }
+    }
 
-  await storage.setItem<RateLimitWindow>(key, { count: entry.count + 1, windowStart: entry.windowStart })
-  return { allowed: true, remaining: params.limit - entry.count - 1, resetAt: entry.windowStart + windowMs }
+    await storage.setItem<RateLimitWindow>(key, { count: current.count + cost, windowStart: current.windowStart })
+    return { allowed: true, remaining: limit - current.count - cost, resetAt }
+  })
 }
