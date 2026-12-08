@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer'
+import type { MailTransport } from './post-quantum'
 
 export interface MailMessage {
   to: string
@@ -110,6 +111,14 @@ class SmtpDriver implements MailDriver {
   }
 }
 
+function smtpPort() {
+  const port = Number(process.env.MAIL_SMTP_PORT ?? 587)
+  if (!Number.isInteger(port) || port <= 0) {
+    throw new Error(`MAIL_SMTP_PORT must be a positive integer, got '${process.env.MAIL_SMTP_PORT}'`)
+  }
+  return port
+}
+
 function createDriver(provider: MailProvider): MailDriver {
   if (provider === 'none') return new NoneDriver()
 
@@ -119,18 +128,13 @@ function createDriver(provider: MailProvider): MailDriver {
     return new ResendDriver(requireEnv('RESEND_API_KEY'), from)
   }
 
-  const port = Number(process.env.MAIL_SMTP_PORT ?? 587)
-  if (!Number.isInteger(port) || port <= 0) {
-    throw new Error(`MAIL_SMTP_PORT must be a positive integer, got '${process.env.MAIL_SMTP_PORT}'`)
-  }
-
   const user = process.env.MAIL_SMTP_USER
   const pass = process.env.MAIL_SMTP_PASS
 
   return new SmtpDriver(
     nodemailer.createTransport({
       host: requireEnv('MAIL_SMTP_HOST'),
-      port,
+      port: smtpPort(),
       secure: process.env.MAIL_SMTP_SECURE === 'true',
       // Local relays often take no credentials at all; `auth: { user: undefined }` would make nodemailer attempt AUTH and fail.
       auth: user && pass ? { user, pass } : undefined
@@ -151,6 +155,14 @@ function resolve() {
 
 export function getMailProvider(): MailProvider {
   return resolve().provider
+}
+
+/** The first network hop a message takes, for the post-quantum check to probe. */
+export function getMailTransport(): MailTransport {
+  const provider = getMailProvider()
+  if (provider === 'none') return { kind: 'none' }
+  if (provider === 'resend') return { kind: 'https', host: 'api.resend.com', port: 443 }
+  return { kind: 'smtp', host: requireEnv('MAIL_SMTP_HOST'), port: smtpPort(), secure: process.env.MAIL_SMTP_SECURE === 'true' }
 }
 
 export function isMailEnabled(): boolean {

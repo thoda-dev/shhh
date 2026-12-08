@@ -199,6 +199,12 @@ const MATRIX: Record<string, Case[]> = {
       call: (instance, actor) => instance.clients[actor].post('/api/admin/pastes/purge')
     },
     {
+      label: 'GET /api/admin/post-quantum',
+      // 200 whatever the probes find: an unreachable endpoint is reported in the body, so the status depends on the role alone.
+      expected: { anonymous: 403, user: 403, admin: 403, superAdmin: 200 },
+      call: (instance, actor) => instance.clients[actor].get('/api/admin/post-quantum')
+    },
+    {
       label: 'GET /api/admin/legal',
       expected: { anonymous: 403, user: 403, admin: 403, superAdmin: 200 },
       call: (instance, actor) => instance.clients[actor].get('/api/admin/legal')

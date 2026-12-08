@@ -15,12 +15,13 @@ const mainLinks = computed<NavigationMenuItem[]>(() => [
   { label: t('account.title'), icon: 'i-lucide-user', to: localePath('/account') }
 ])
 
-// Same split as the server: storage and the legal pages are the super admin's alone.
+// Same split as the server: storage, the post-quantum checks and the legal pages are the super admin's alone.
 const adminLinks = computed<NavigationMenuItem[]>(() => {
   if (!isAdmin.value) return []
   const links: (NavigationMenuItem & { superAdminOnly?: boolean })[] = [
     { label: t('admin.settings.title'), icon: 'i-lucide-settings', to: localePath('/admin/settings') },
     { label: t('admin.storage.title'), icon: 'i-lucide-hard-drive', to: localePath('/admin/storage'), superAdminOnly: true },
+    { label: t('admin.postQuantum.title'), icon: 'i-lucide-atom', to: localePath('/admin/post-quantum'), superAdminOnly: true },
     { label: t('admin.users.title'), icon: 'i-lucide-users', to: localePath('/admin/users') },
     { label: t('admin.invitations.title'), icon: 'i-lucide-mail-plus', to: localePath('/admin/invitations') },
     { label: t('admin.allowedIps.title'), icon: 'i-lucide-shield-check', to: localePath('/admin/allowed-ips') },
