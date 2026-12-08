@@ -3,6 +3,18 @@
 Notable changes per release. Versions follow [semver](https://semver.org); the Docker tag ladder is
 described in [scripts/release.mjs](scripts/release.mjs).
 
+## v1.3.5
+
+[compare changes](https://github.com/thoda-dev/shhh/compare/v1.3.4...v1.3.5)
+
+### 🚀 Enhancements
+
+- **admin:** Add a live post-quantum readiness page ([#72](https://github.com/thoda-dev/shhh/pull/72))
+
+### ❤️ Contributors
+
+- Thomas ([@thoda-dev](https://github.com/thoda-dev))
+
 ## v1.3.4
 
 [compare changes](https://github.com/thoda-dev/shhh/compare/v1.3.3...v1.3.4)
