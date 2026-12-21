@@ -29,8 +29,6 @@ FROM node:26-alpine AS runtime
 WORKDIR /app
 
 # The base froze its Alpine packages on its build date; openssl has moved since.
-# The release passes a new CACHE_BUST each time, so this upgrade never comes from cache.
-ARG CACHE_BUST=none
 RUN apk upgrade --no-cache
 
 # Nothing here runs a package manager, and scanners read the final filesystem.

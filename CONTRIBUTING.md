@@ -58,35 +58,6 @@ locally before it exists. `git commit --no-verify` skips it when you need to. Wh
 contribution is the **pull request title**, which CI checks: with squash merging that title becomes
 the commit on master, and therefore the changelog entry.
 
-## Releasing
-
-Maintainers only.
-Releases are cut by hand from a maintainer's machine, so no registry secret ever passes through a GitHub Action.
-
-The images are built with [Podman](https://podman.io), for `linux/amd64` and `linux/arm64`.
-On macOS, the Podman machine emulates the other architecture, so nothing more is needed:
-
-```bash
-podman machine init && podman machine start
-podman login docker.io
-gh auth token | podman login ghcr.io -u <user> --password-stdin   # the token needs write:packages
-```
-
-```bash
-pnpm release patch --dry-run   # prints every step without running anything irreversible
-pnpm release patch             # or minor, major, x.y.z
-pnpm release:docs              # republishes the docs image between releases
-```
-
-`pnpm release` replays the CI checks, commits and tags locally, pushes both images to Docker Hub and GHCR, then pushes the tag and drafts the GitHub release.
-After a failure, `--skip-checks` resumes once the checks have passed, and `--skip-docker` once the images are pushed.
-
-Most instances run under Docker, so the images have to stay Docker images.
-The scripts build with `--format docker` and push with `--format v2s2`: Podman's default OCI format drops the `HEALTHCHECK`.
-They refuse to push an image that lost it.
-
-Building an image locally does not need Podman: `docker build -f docker/Dockerfile -t shhh .` works as before, and CI builds both images with Docker on every pull request.
-
 ## Scope
 
 [ROADMAP.md](ROADMAP.md) lists what is planned and, at the bottom, what was evaluated and rejected.

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { consola } from 'consola'
-import { PLATFORMS, buildAndPush, podmanProblems } from './podman.mjs'
 
 /**
  * Publishing the documentation image on its own, between releases. The docs move far more often than
@@ -12,7 +12,8 @@ import { PLATFORMS, buildAndPush, podmanProblems } from './podman.mjs'
  * `1.1`, `1` — which belong to `pnpm release`: they mean "the documentation as it shipped with that
  * version of the app", and that only stays true as long as nothing rewrites them.
  *
- * The run/capture helpers are duplicated from release.mjs; the image build itself lives in podman.mjs, so both scripts publish the same way.
+ * Helpers are duplicated from release.mjs rather than extracted: the release path works, and a
+ * convenience script is no reason to touch it.
  *
  * Usage: pnpm release:docs [options]
  *   --dry-run       runs nothing irreversible, prints the commands instead
@@ -21,9 +22,10 @@ import { PLATFORMS, buildAndPush, podmanProblems } from './podman.mjs'
  *   --allow-branch  allows a branch other than master
  */
 
-// Fully qualified: Podman does not assume Docker Hub for a bare name.
-const DOCS_IMAGE = 'docker.io/thodadev/shhh-docs'
+const DOCS_IMAGE = 'thodadev/shhh-docs'
 const GHCR_DOCS_IMAGE = 'ghcr.io/thoda-dev/shhh-docs'
+const PLATFORMS = 'linux/amd64,linux/arm64'
+const BUILDER = 'shhh-release'
 const BRANCH = 'master'
 const REPO_URL = 'https://github.com/thoda-dev/shhh'
 
@@ -96,7 +98,33 @@ if (!remote) {
   problems.push(`branche désynchronisée avec origin (${ahead} devant, ${behind} derrière) — pousse avant de publier`)
 }
 
-problems.push(...podmanProblems({ has, capture }))
+if (!has('docker')) {
+  problems.push('docker introuvable')
+} else if (capture('docker', ['buildx', 'version']) === '') {
+  problems.push('docker buildx introuvable')
+}
+
+// A `credsStore` entry proves nothing — Docker Desktop always writes it. Only the keychain can say which registries are actually in there.
+function loggedInRegistries() {
+  let config
+  try {
+    config = JSON.parse(readFileSync(`${process.env.HOME}/.docker/config.json`, 'utf8'))
+  } catch {
+    return []
+  }
+  return config.credsStore
+    ? Object.keys(JSON.parse(capture(`docker-credential-${config.credsStore}`, ['list']) || '{}'))
+    : Object.keys(config.auths ?? {})
+}
+
+// Both checked before the build: a push landing on one registry only would leave the two drifting.
+const registries = loggedInRegistries()
+if (!registries.some(r => r.includes('docker.io'))) {
+  problems.push('pas de session Docker Hub — lance `docker login`')
+}
+if (!registries.some(r => r.includes('ghcr.io'))) {
+  problems.push('pas de session GHCR — lance `gh auth token | docker login ghcr.io -u <utilisateur> --password-stdin` (le jeton a besoin du scope write:packages)')
+}
 
 if (problems.length) {
   consola.error('Préflight échoué :')
@@ -141,25 +169,34 @@ if (!flags.has('--skip-checks')) {
   consola.success('Build passé')
 }
 
-// ---------------------------------------------------------------- image
+// ---------------------------------------------------------------- Docker image
 
-buildAndPush({
-  run,
-  capture,
-  dryRun,
-  name: 'docs',
-  dockerfile: 'docker/docs.Dockerfile',
-  tags,
-  labels: {
-    // Not the app's version: this image is not the one that shipped with it, and saying so would undo
-    // the whole point of leaving the version tags alone.
-    'org.opencontainers.image.version': shaTag,
-    'org.opencontainers.image.revision': sha,
-    'org.opencontainers.image.source': REPO_URL,
-    'org.opencontainers.image.licenses': 'MIT'
-  },
-  // Changes on every run, so republishing the same commit still picks up the latest Alpine fixes.
-  cacheBust: new Date().toISOString()
-})
+// The default `docker` driver can't produce a multi-architecture manifest, so a dedicated `docker-container` builder is created rather than touching the current one.
+// `buildx ls` prints a table, and a substring search on it would match a builder named
+// `shhh-release2`; `inspect` resolves the name exactly and stays silent when there is none.
+if (!capture('docker', ['buildx', 'inspect', BUILDER])) {
+  consola.info(`Création du builder ${BUILDER} (multi-architecture)`)
+  run('docker', ['buildx', 'create', '--name', BUILDER, '--driver', 'docker-container'])
+}
 
+consola.start(`Build et push de l'image docs (${PLATFORMS}) — c'est l'étape longue`)
+run('docker', [
+  'buildx', 'build',
+  '--builder', BUILDER,
+  '--platform', PLATFORMS,
+  '-f', 'docker/docs.Dockerfile',
+  // Otherwise a cached `apk upgrade` misses the Alpine fixes published since its first run.
+  '--no-cache-filter', 'runtime',
+  ...tags.flatMap(t => ['-t', t]),
+  // Not the app's version: this image is not the one that shipped with it, and saying so would undo
+  // the whole point of leaving the version tags alone.
+  '--label', `org.opencontainers.image.version=${shaTag}`,
+  '--label', `org.opencontainers.image.revision=${sha}`,
+  '--label', `org.opencontainers.image.source=${REPO_URL}`,
+  '--label', 'org.opencontainers.image.licenses=MIT',
+  '--push',
+  '.'
+])
+
+consola.success(`Image publiée : ${tags.join(', ')}`)
 consola.info('Rien à annuler : aucun commit, aucun tag git, aucune release.')
