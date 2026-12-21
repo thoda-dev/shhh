@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { createInterface } from 'node:readline/promises'
 import { consola } from 'consola'
 import { generateNotes, prependToChangelog } from './changelog.mjs'
+import { PLATFORMS, buildAndPush, podmanProblems } from './podman.mjs'
 
 /**
  * Cutting a release by hand, so no secret ever passes through a GitHub Action. Replays the CI checks, then pushes the image and the tag.
@@ -13,19 +14,18 @@ import { generateNotes, prependToChangelog } from './changelog.mjs'
  *   --dry-run       runs nothing irreversible, prints the commands instead
  *   --yes           skips the confirmation
  *   --skip-checks   resumes after a failure, once the checks have already passed
- *   --skip-docker   does not publish the image (resume after a successful Docker push)
+ *   --skip-docker   does not publish the images (resume after a successful push)
  *   --skip-github   pushes neither the tag nor the release
  *   --no-open       does not open the drafted release in a browser
  *   --allow-branch  allows a branch other than master
  */
 
-const IMAGE = 'thodadev/shhh'
-const DOCS_IMAGE = 'thodadev/shhh-docs'
+// Fully qualified: Podman does not assume Docker Hub for a bare name.
+const IMAGE = 'docker.io/thodadev/shhh'
+const DOCS_IMAGE = 'docker.io/thodadev/shhh-docs'
 // Mirrored on GHCR: Docker Hub caps anonymous pulls per IP, and a CGNAT shares that IP between subscribers.
 const GHCR_IMAGE = 'ghcr.io/thoda-dev/shhh'
 const GHCR_DOCS_IMAGE = 'ghcr.io/thoda-dev/shhh-docs'
-const PLATFORMS = 'linux/amd64,linux/arm64'
-const BUILDER = 'shhh-release'
 const BRANCH = 'master'
 const REPO_URL = 'https://github.com/thoda-dev/shhh'
 
@@ -136,33 +136,7 @@ if (capture('git', ['ls-remote', '--tags', 'origin', tag])) {
   problems.push(`le tag ${tag} existe déjà sur origin`)
 }
 
-if (!has('docker')) {
-  problems.push('docker introuvable')
-} else if (capture('docker', ['buildx', 'version']) === '') {
-  problems.push('docker buildx introuvable')
-}
-
-// A `credsStore` entry proves nothing — Docker Desktop always writes it. Only the keychain can say which registries are actually in there.
-function loggedInRegistries() {
-  let config
-  try {
-    config = JSON.parse(readFileSync(`${process.env.HOME}/.docker/config.json`, 'utf8'))
-  } catch {
-    return []
-  }
-  return config.credsStore
-    ? Object.keys(JSON.parse(capture(`docker-credential-${config.credsStore}`, ['list']) || '{}'))
-    : Object.keys(config.auths ?? {})
-}
-
-// Both checked before the build: `--skip-docker` is all or nothing, so a push landing on one registry only cannot be replayed by halves.
-const registries = loggedInRegistries()
-if (!registries.some(r => r.includes('docker.io'))) {
-  problems.push('pas de session Docker Hub — lance `docker login`')
-}
-if (!registries.some(r => r.includes('ghcr.io'))) {
-  problems.push('pas de session GHCR — lance `gh auth token | docker login ghcr.io -u <utilisateur> --password-stdin` (le jeton a besoin du scope write:packages)')
-}
+problems.push(...podmanProblems({ has, capture }))
 
 const hasGh = has('gh') && spawnSync('gh', ['auth', 'status'], { stdio: 'ignore' }).status === 0
 if (!hasGh) {
@@ -267,40 +241,34 @@ run('git', ['tag', '-a', tag, '-m', tag], { onFailure: undo })
 
 const sha = capture('git', ['rev-parse', 'HEAD'])
 
-// ---------------------------------------------------------------- Docker image
+// ---------------------------------------------------------------- images
 
 if (!flags.has('--skip-docker')) {
-  // The default `docker` driver can't produce a multi-architecture manifest, so a dedicated `docker-container` builder is created rather than touching the current one.
-  const builders = capture('docker', ['buildx', 'ls'])
-  if (!builders.includes(BUILDER)) {
-    consola.info(`Création du builder ${BUILDER} (multi-architecture)`)
-    run('docker', ['buildx', 'create', '--name', BUILDER, '--driver', 'docker-container'], { onFailure: undo })
-  }
-
+  // Changes on every run, so a retry after a failed push still picks up the latest Alpine fixes.
+  const cacheBust = new Date().toISOString()
   for (const image of images) {
-    consola.start(`Build et push de l'image ${image.name} (${PLATFORMS}) — c'est l'étape longue`)
-    run('docker', [
-      'buildx', 'build',
-      '--builder', BUILDER,
-      '--platform', PLATFORMS,
-      '-f', image.dockerfile,
-      // Otherwise a cached `apk upgrade` misses the Alpine fixes published since its first run.
-      '--no-cache-filter', 'runtime',
-      ...image.tags.flatMap(t => ['-t', t]),
-      '--label', `org.opencontainers.image.version=${version}`,
-      '--label', `org.opencontainers.image.revision=${sha}`,
-      '--label', `org.opencontainers.image.source=${REPO_URL}`,
-      '--label', 'org.opencontainers.image.licenses=MIT',
-      '--push',
-      '.'
-    ], { onFailure: undo })
-    consola.success(`Image publiée : ${image.tags.join(', ')}`)
+    buildAndPush({
+      run,
+      capture,
+      dryRun,
+      name: image.name,
+      dockerfile: image.dockerfile,
+      tags: image.tags,
+      labels: {
+        'org.opencontainers.image.version': version,
+        'org.opencontainers.image.revision': sha,
+        'org.opencontainers.image.source': REPO_URL,
+        'org.opencontainers.image.licenses': 'MIT'
+      },
+      cacheBust,
+      onFailure: undo
+    })
   }
 }
 
 // ---------------------------------------------------------------- GitHub
 
-// After Docker on purpose: the tag is the public announcement, and you don't announce a version whose image doesn't exist. A Docker failure leaves only local, undoable state.
+// After the images on purpose: the tag is the public announcement, and you don't announce a version whose image doesn't exist. A failed push leaves only local, undoable state.
 if (!flags.has('--skip-github')) {
   consola.start('Push du commit et du tag')
   run('git', ['push', 'origin', branch], { onFailure: undo })
