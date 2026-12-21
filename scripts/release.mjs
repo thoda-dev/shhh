@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os'
 import { createInterface } from 'node:readline/promises'
 import { consola } from 'consola'
 import { generateNotes, prependToChangelog } from './changelog.mjs'
+import { cleanUpDocker, dockerProblems, startDocker } from './docker-desktop.mjs'
 
 /**
  * Cutting a release by hand, so no secret ever passes through a GitHub Action. Replays the CI checks, then pushes the image and the tag.
+ * Starts Docker Desktop if it is not running, and once the images are pushed removes the builder, its cache and the BuildKit image, stopping Docker again if it started it.
  *
  * Usage: pnpm release <patch|minor|major|x.y.z> [options]
  *   --dry-run       runs nothing irreversible, prints the commands instead
@@ -140,6 +142,8 @@ if (!has('docker')) {
   problems.push('docker introuvable')
 } else if (capture('docker', ['buildx', 'version']) === '') {
   problems.push('docker buildx introuvable')
+} else {
+  problems.push(...dockerProblems({ capture }))
 }
 
 // A `credsStore` entry proves nothing — Docker Desktop always writes it. Only the keychain can say which registries are actually in there.
@@ -270,6 +274,8 @@ const sha = capture('git', ['rev-parse', 'HEAD'])
 // ---------------------------------------------------------------- Docker image
 
 if (!flags.has('--skip-docker')) {
+  const startedDocker = startDocker({ run, capture, onFailure: undo })
+
   // The default `docker` driver can't produce a multi-architecture manifest, so a dedicated `docker-container` builder is created rather than touching the current one.
   const builders = capture('docker', ['buildx', 'ls'])
   if (!builders.includes(BUILDER)) {
@@ -296,6 +302,8 @@ if (!flags.has('--skip-docker')) {
     ], { onFailure: undo })
     consola.success(`Image publiée : ${image.tags.join(', ')}`)
   }
+
+  cleanUpDocker({ run, builder: BUILDER, stopDocker: startedDocker })
 }
 
 // ---------------------------------------------------------------- GitHub

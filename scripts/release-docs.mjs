@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { consola } from 'consola'
+import { cleanUpDocker, dockerProblems, startDocker } from './docker-desktop.mjs'
 
 /**
  * Publishing the documentation image on its own, between releases. The docs move far more often than
@@ -13,7 +14,8 @@ import { consola } from 'consola'
  * version of the app", and that only stays true as long as nothing rewrites them.
  *
  * Helpers are duplicated from release.mjs rather than extracted: the release path works, and a
- * convenience script is no reason to touch it.
+ * convenience script is no reason to touch it. Starting and cleaning up Docker is the exception,
+ * shared through docker-desktop.mjs so both scripts leave the machine the same way.
  *
  * Usage: pnpm release:docs [options]
  *   --dry-run       runs nothing irreversible, prints the commands instead
@@ -102,6 +104,8 @@ if (!has('docker')) {
   problems.push('docker introuvable')
 } else if (capture('docker', ['buildx', 'version']) === '') {
   problems.push('docker buildx introuvable')
+} else {
+  problems.push(...dockerProblems({ capture }))
 }
 
 // A `credsStore` entry proves nothing — Docker Desktop always writes it. Only the keychain can say which registries are actually in there.
@@ -171,6 +175,8 @@ if (!flags.has('--skip-checks')) {
 
 // ---------------------------------------------------------------- Docker image
 
+const startedDocker = startDocker({ run, capture })
+
 // The default `docker` driver can't produce a multi-architecture manifest, so a dedicated `docker-container` builder is created rather than touching the current one.
 // `buildx ls` prints a table, and a substring search on it would match a builder named
 // `shhh-release2`; `inspect` resolves the name exactly and stays silent when there is none.
@@ -199,4 +205,6 @@ run('docker', [
 ])
 
 consola.success(`Image publiée : ${tags.join(', ')}`)
+
+cleanUpDocker({ run, builder: BUILDER, stopDocker: startedDocker })
 consola.info('Rien à annuler : aucun commit, aucun tag git, aucune release.')
