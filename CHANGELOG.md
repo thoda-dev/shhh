@@ -3,6 +3,24 @@
 Notable changes per release. Versions follow [semver](https://semver.org); the Docker tag ladder is
 described in [scripts/release.mjs](scripts/release.mjs).
 
+## v1.3.6
+
+[compare changes](https://github.com/thoda-dev/shhh/compare/v1.3.5...v1.3.6)
+
+### 📦 Build
+
+- **release:** Publish images with Podman ([#76](https://github.com/thoda-dev/shhh/pull/76))
+- **release:** Go back to Docker buildx for images ([#77](https://github.com/thoda-dev/shhh/pull/77))
+- **release:** Clean up Docker after pushing the images ([#79](https://github.com/thoda-dev/shhh/pull/79))
+
+### 🏡 Chore
+
+- **deps:** Update dependencies and pnpm to 12.30.1 ([#74](https://github.com/thoda-dev/shhh/pull/74))
+
+### ❤️ Contributors
+
+- Thomas ([@thoda-dev](https://github.com/thoda-dev))
+
 ## v1.3.5
 
 [compare changes](https://github.com/thoda-dev/shhh/compare/v1.3.4...v1.3.5)
